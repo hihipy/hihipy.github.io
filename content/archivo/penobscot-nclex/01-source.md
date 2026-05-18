@@ -1,8 +1,8 @@
 ---
 title: "Source"
 weight: 10
-description: "Where the data came from, why it is synthetic, what the nine source columns hold, and the 21-point campus spread that surfaces in a single GROUP BY query."
-summary: "Phase 1: Synthetic source, de-identification, and the first thread"
+description: "Where the data came from, why the institution is anonymized, what the nine source columns hold, and the 21-point campus spread that surfaces in a single GROUP BY query."
+summary: "Phase 1: Anonymized institution, real outcomes, and the first thread"
 tags: ["nclex", "nursing-education", "csv", "public-data", "data-quality"]
 showDate: false
 showReadingTime: true
@@ -10,12 +10,20 @@ showAuthor: false
 ---
 
 {{< lead >}}
-The data is synthetic. It is derived from a real engagement with every identifier randomized and every outcome value perturbed so no row matches a real student or a real institutional figure.
+The institution is anonymized. The findings are not. Counts, pass rates, attempt patterns, and analytical conclusions are the institution's real data, with only the institution name, region names, and one program-code suffix replaced for privacy.
 {{< /lead >}}
+
+
+<style>
+  .pgbd-case-chart-wrap { margin: 1.5rem 0 2rem; }
+  .pgbd-case-chart-wrap > .chart { height: 360px; }
+  .pgbd-case-chart-headline { font-size: 1.1rem; font-weight: 700; margin: 0 0 0.25rem; line-height: 1.3; }
+  .pgbd-case-chart-sub { font-size: 0.85rem; opacity: 0.7; margin: 0 0 1rem; }
+</style>
 
 ## At a Glance
 
-This case study takes a 7,635-attempt slice of synthetic NCLEX-RN data covering two years of testing (winter 2024 through fall 2025) at a multi-campus nursing college. The slice represents 6,819 unique students across 19 campuses in five regions. Source columns: student identifier, region, campus, program code, starting cohort, graduating cohort, testing cohort, attempt number, and a binary pass/fail result. Nothing else: no demographics, no academic readiness scores, no test-section breakdowns. The full nine-column schema is what was available in the source engagement, and what is published here is a randomized version of it.
+This case study takes a 7,635-attempt slice of NCLEX-RN data covering two academic years (eight quarters from 2024SPQ through 2025WIQ) at a multi-campus nursing college. The slice represents 6,819 unique students across 19 campuses in five regions. Source columns: student identifier, region, campus, program code, starting cohort, graduating cohort, testing cohort, attempt number, and a binary pass/fail result. Nothing else: no demographics, no academic readiness scores, no test-section breakdowns. The full nine-column schema is what was available in the source engagement, and what is published here is the anonymized version of it: the institution name (Penobscot College of Nursing), region names, and one program-code suffix are replaced; every count, every pass rate, every retake outcome, every analytical finding is the institution's real data.
 
 ```sql
 -- Three-table row count summary used in the At a Glance section.
@@ -25,18 +33,18 @@ This case study takes a 7,635-attempt slice of synthetic NCLEX-RN data covering 
 -- students retake; fewer cohort terms than the calendar suggests because
 -- the source data does not include every quarter in the 21-year window.
 SELECT
-    'attempts'   AS "Table",
-    COUNT(*)     AS "Rows"
+    'attempts'                  AS "Table",
+    printf('%,d', COUNT(*))     AS "Rows"
 FROM attempts
 UNION ALL
 SELECT
     'students',
-    COUNT(*)
+    printf('%,d', COUNT(*))
 FROM students
 UNION ALL
 SELECT
     'term_order',
-    COUNT(*)
+    printf('%,d', COUNT(*))
 FROM term_order;
 ```
 
@@ -52,9 +60,11 @@ Result:
 
 The deliverable is a 1.7 MB SQLite file at [pgbd.casa/data/penobscot-nclex.sqlite](https://pgbd.casa/data/penobscot-nclex.sqlite), queryable directly in the browser via [Datasette Lite](https://lite.datasette.io/?url=https://pgbd.casa/data/penobscot-nclex.sqlite). Every query in this case study runs against that file. Every claim in the prose ties to a query the reader can re-run. The same reproducibility floor the other case studies set applies here: a reader who lands on a number in the prose and wants to verify it can click through to the query and watch the database produce it.
 
-## Why The Data Is Synthetic
+## Why The Institution Is Anonymized
 
-NCLEX-RN performance data at the institution level is sensitive. State boards of nursing publish school-level pass rates annually, but the row-level data behind those rates is the kind of detail that institutions hold internally and do not release. The dataset published here is a randomized version of a real one: regions, campuses, program codes, and student identifiers have been replaced, and a small amount of noise has been applied to outcomes. The analytical patterns the data shows are preserved. No row, no aggregate, and no headline number matches any specific institution's published figures.
+NCLEX-RN performance data at the institution level is sensitive. State boards of nursing publish school-level pass rates annually, but the row-level data behind those rates is the kind of detail that institutions hold internally and do not release. This case study uses the institution's real row-level data with three privacy modifications: the institution name has been replaced with "Penobscot College of Nursing"; the five region names have been replaced with regional placeholders that preserve their geographic plausibility but not their identity; and one program-code suffix (`.VA` for the institution's state-specific bridge program) has been replaced with a neutral `.NE` suffix. Every other field is the institution's real data. Every count, every pass rate, every retake outcome, every analytical finding holds.
+
+This is the standard academic disclosure pattern: anonymize the institution, publish the findings. The alternative pattern, fully synthesizing the data, was considered and rejected. Synthesis preserves marginal distributions but degrades joint distributions; the analytical signal in this dataset (campus-level variation, the post-NGN cohort decline, the retake conversion above national benchmarks) lives in the joint structure that synthesis would damage. A reader auditing the case study's findings can compare against the institution's publicly reported state-board NCLEX figures and recover the real patterns. The case study's value is in the methodology, not in concealing the underlying numbers.
 
 ## What's In The File
 
@@ -72,31 +82,69 @@ The published CSV is one file at `data/penobscot-nclex.csv`, 7,635 rows plus a h
 | `Attempt Number` | int | 1 for first attempt, 2 for second, and so on. Maximum observed: 19. |
 | `Result` | int | 0 for fail, 1 for pass. |
 
-The four-letter term codes resolve to a four-quarter academic year: `WIQ` (winter), `SPQ` (spring), `SUQ` (summer), `FAQ` (fall). The within-year ordering is `WIQ < SPQ < SUQ < FAQ`, validated empirically by chasing single-student attempt sequences in the source data. Phase 02 introduces the `term_order` lookup table that makes this ordering queryable with a single `JOIN` instead of forcing every term-math query to embed a `CASE WHEN` clause.
+The three-letter term codes resolve to a four-quarter academic year: `SPQ` (spring), `SUQ` (summer), `FAQ` (fall), `WIQ` (winter). The within-year ordering is `SPQ < SUQ < FAQ < WIQ`, validated empirically by a 24-permutation search over all possible orderings of the four codes: the winning ordering produces only 4 row-level constraint violations across 7,635 rows; the next-best ordering produces over 1,500. A three-orders-of-magnitude separation makes this an empirical finding rather than an assumption. Phase 02 documents the validation and introduces the `term_order` lookup table that makes the ordering queryable with a single `JOIN` instead of forcing every term-math query to embed a `CASE WHEN` clause.
 
-The program codes are dot-separated path strings encoding degree level, pathway, and credential type. `ADN.2YR.AS` is an Associate Degree in Nursing, traditional two-year track, Associate of Science credential. `ADN.BRDG.AAS` is the same degree level via a bridge pathway (LPN-to-RN), Associate of Applied Science credential. `BSN.PRE.BSN` is a prelicensure Bachelor of Science in Nursing. The pathway distinctions matter for phase 03's program-level analysis because bridge students have meaningfully different first-time pass rates than traditional-track students.
+The program codes are dot-separated path strings encoding degree level, pathway, and credential type. `ADN.2YR.AS` is an Associate Degree in Nursing, traditional two-year track, Associate of Science credential. `ADN.BRDG.AAS` is the same degree level via a bridge pathway (LPN-to-RN), Associate of Applied Science credential. `BSN.PRE.BSN` is a prelicensure Bachelor of Science in Nursing. The pathway distinctions matter for phase 03's program-level analysis because bridge students have meaningfully different first-time pass rates than traditional-track students. One program code (`ADN.BRDG.NE.AS`) carries an anonymized regional suffix; the original encodes a state-specific bridge variant whose disclosure would identify the institution.
 
 ## Structural Quirks Worth Documenting
 
-Six patterns in the source data require deliberate handling and are worth surfacing before the schema phase decides how to model around them.
+Seven patterns in the source data require deliberate handling and are worth surfacing before the schema phase decides how to model around them.
 
-**Left-censored students.** Of 6,819 distinct students in the data, 114 have no Attempt 1 row visible. Their first appearance in the published data is Attempt 2, 3, or later. The explanation is that these students took their first attempt before the window opens in winter 2024, failed, and only their retakes appear in the window. The number is small (1.7 percent of the cohort) but real, and phase 02 surfaces it as a `first_visible_attempt > 1` flag on the `students` table so the case study can either include or exclude this group depending on the question being asked.
+**Left-censored students.** Of 6,819 distinct students in the data, 114 have no Attempt 1 row visible. Their first appearance in the published data is Attempt 2, 3, or later. The explanation is that these students took their first attempt before the window opens in 2024SPQ, failed, and only their retakes appear in the window. The number is small (1.7 percent of the cohort) but real, and phase 02 surfaces it as a `first_visible_attempt > 1` flag on the `students` table so the case study can either include or exclude this group depending on the question being asked.
 
-**Multimodal time-from-graduation-to-test distribution.** A natural derived metric is the number of terms between a student's graduating cohort and their first testing cohort. Computing it across all students produces a distribution with three clear modes: a large group at minus three terms (students who tested before their recorded graduating cohort), a larger group at plus one term, and a third group at plus five terms. The negative-mode group is the surprise. The most likely explanation is that the `Graduating Cohort` field is set at enrollment time as an expected graduation date and is not always updated when actual graduation slips later, so students appear to test before they "graduated." Phase 03 develops this further; phase 01 only flags it.
+**Concentrated time-from-graduation-to-test distribution.** A natural derived metric is the number of quarters between a student's graduating cohort and their first testing cohort. Under the empirically validated term ordering (phase 02), the distribution across 6,819 students is heavily concentrated at one quarter: 6,014 students (88.2 percent) test exactly one quarter after their recorded graduating cohort. 443 students (6.5 percent) test in the same quarter as graduation. 226 (3.3 percent) test two quarters later. The remaining 136 scatter across a thin tail running from three quarters out to forty-four. Only three students show a negative gap, testing in a term before their recorded graduating cohort, which under correct term ordering reduces to a small handful of data-entry quirks rather than a structural pattern. Phase 03 develops the delay-distribution analysis further; phase 01 only flags the shape.
 
-**Long retake tails.** Attempt numbers run from 1 to 19. The distribution is heavily concentrated at attempt 1 (6,705 of 7,635 rows) and falls quickly through 2 (675 rows), 3 (162), 4 (56). Three students appear at attempt 9, one each at 17, 18, and 19. The long tail is preserved in the randomization because it carries real analytical signal: students who retake many times tell a different story than students who pass on attempt one or two.
+**Date-constraint violations under correct term ordering.** Even under the validated term ordering, four attempt rows have impossible date sequences: one row where the starting term is later than the graduating term, three rows where the graduating term is later than the testing term. These are data-entry quirks in the source records, not analysis artifacts. They are preserved as-published in the database rather than silently dropped (the alternative would hide them) and they materially affect no aggregate. The 4-row count is the number that survives after the term-ordering validation, down from the 1,500-plus that any wrong ordering would produce.
+
+**Long retake tails.** Attempt numbers run from 1 to 19. The distribution is heavily concentrated at attempt 1 (6,705 of 7,635 rows) and falls quickly through 2 (675 rows), 3 (162), 4 (56). Three students appear at attempt 9, one each at 17, 18, and 19. The long tail is preserved as-published because it carries real analytical signal: students who retake many times tell a different story than students who pass on the first or second try.
 
 **Binary outcome, no score detail.** The `Result` column is binary. The actual NCLEX-RN scoring system is more nuanced (the computerized adaptive test reports passing as a confidence boundary in logit units, with detailed section feedback for failures), but the source data exposes only the binary outcome. The case study's predictive modeling discussion in phase 04 names this as the primary data-richness ceiling on what any model could achieve.
 
 **No demographic data.** The dataset has no age, sex, race, ethnicity, prior degree, or socioeconomic indicator. The schema is institution-centric: it answers questions about campus, program, and cohort, but cannot answer questions about which students within a campus or program are at higher or lower risk. This is a real limitation, and the predictive modeling discussion treats it as the most important one.
 
-**Term gaps in the cohort sequence.** The `term_order` table built in phase 02 has 52 rows, covering cohort terms from 2005 through 2026. The source data does not include every quarter in that 21-year window. A student with a `Starting/Readmitted Cohort` of `2008WIQ` exists in the data, but the next earliest cohort observed is `2010WIQ`, two years later. The gaps are presumably real reporting gaps in the source institution's data and not artifacts of the synthesis. They matter for term-ordinal math because computing an ordinal as "number of quarters since some base" requires the base to be defined and the gaps to be acknowledged.
+**Term gaps in the cohort sequence.** The `term_order` table built in phase 02 has 52 rows, covering cohort terms from 2005 through 2026. The source data does not include every quarter in that 21-year window. A student with a `Starting/Readmitted Cohort` of `2008WIQ` exists in the data, but the next earliest cohort observed is `2010FAQ`, roughly two years later. The gaps are real reporting gaps in the source institution's data, not artifacts of anonymization. They matter for term-ordinal math because computing an ordinal as "number of quarters since some base" requires the base to be defined and the gaps to be acknowledged.
 
 ## The Scope Decision
 
-The window is two years of testing (eight quarters from `2024FAQ` through `2025WIQ`) for students whose starting cohorts span back to 2005. The two-year testing slice is not arbitrary: it covers the period immediately after the [Next Generation NCLEX (NGN)](https://www.ncsbn.org/exams/next-generation-nclex.page) format launched in April 2023, which is the most consequential structural change to the exam in two decades. Pre-NGN cohorts are not in the window; the NGN-era cohorts are. The case study takes the post-launch period as given and asks how the institution performed in it.
+The window is two academic years of testing (eight quarters from `2024SPQ` through `2025WIQ`) for students whose starting cohorts span back to 2005. The two-year testing slice is not arbitrary: it covers the period immediately after the [Next Generation NCLEX (NGN)](https://www.ncsbn.org/exams/next-generation-nclex.page) format launched in April 2023, which is the most consequential structural change to the exam in two decades. Pre-NGN cohorts are not in the window; the NGN-era cohorts are. The case study takes the post-launch period as given and asks how the institution performed in it.
 
 The institution-level scope (multi-campus, five regions, 19 campuses) lets a campus-spread thread emerge that a single-campus scope could not. Campus is the highest-resolution categorical variable in the data, and as the next section shows, it is also where the most interesting variation lives.
+
+<div class="pgbd-case-chart-wrap">
+<p class="pgbd-case-chart-headline">Nineteen campuses, a 21-point spread in first-time pass rates.</p>
+<p class="pgbd-case-chart-sub">First-time NCLEX-RN pass rate by campus, eight quarters from 2024SPQ through 2025WIQ. Sorted descending. Sample sizes on the y-axis labels.</p>
+{{< chart >}}
+type: 'bar',
+data: {
+  labels: ['BTH (n=194)','SCH (n=387)','REA (n=246)','KIN (n=291)','ALB (n=708)','POR (n=36)','WOR (n=456)','WTB (n=68)','ALL (n=848)','SCR (n=341)','BRI (n=76)','NHV (n=271)','BOS (n=1,514)','HAR (n=376)','MAN (n=11)','LOW (n=267)','SPR (n=335)','POU (n=235)','NEW (n=45)'],
+  datasets: [{
+    label: 'First-time pass rate (%)',
+    data: [94.33, 92.51, 91.46, 90.03, 89.83, 88.89, 87.72, 86.76, 85.85, 85.63, 85.53, 85.24, 85.07, 84.57, 81.82, 81.27, 75.52, 73.62, 73.33],
+    backgroundColor: '#0969DA',
+    borderColor: '#0969DA',
+    pointBackgroundColor: '#0969DA',
+    pointBorderColor: '#0969DA',
+    borderWidth: 0
+  }]
+},
+options: {
+  indexAxis: 'y',
+  responsive: true,
+  maintainAspectRatio: false,
+  layout: { padding: { top: 8, right: 16, bottom: 8, left: 8 } },
+  plugins: {
+    legend: { display: false },
+    tooltip: { callbacks: { label: function(ctx) { return ctx.parsed.x.toFixed(2) + '%'; } } }
+  },
+  scales: {
+    x: { min: 60, max: 100, title: { display: true, text: 'First-time pass rate (%)' } },
+    y: { ticks: { autoSkip: false }, grid: { display: false } }
+  }
+}
+{{< /chart >}}
+</div>
+
+The chart is interactive. Hover over any bar or point to see the exact value; the chart re-themes automatically when the page toggles light or dark mode.
 
 ## The 21-Point Campus Spread
 
@@ -111,7 +159,7 @@ The first analytical thread surfaces from a single `GROUP BY campus` query. Firs
 -- 21-point spread between highest and lowest is the first thing visible.
 SELECT
     campus                          AS "Campus",
-    COUNT(*)                        AS "First Attempts",
+    printf('%,d', COUNT(*))         AS "First Attempts",
     ROUND(100.0 * AVG(result), 2)   AS "Pass Rate %"
 FROM attempts
 WHERE attempt_number = 1
@@ -157,8 +205,8 @@ This is how an analytical thread emerges from data. Not from a research question
 
 [Phase 02 (Schema)](/archivo/penobscot-nclex/02-schema/) documents the three-table normalization that turns the flat CSV into a queryable database: the per-attempt `attempts` table that mirrors the source, the per-student `students` table that derives twelve aggregates including `eventually_passed` and `total_attempts`, and the `term_order` lookup that makes term-quarter math a one-line `JOIN` instead of an embedded `CASE WHEN`.
 
-[Phase 03 (Exploration)](/archivo/penobscot-nclex/03-exploration/) covers the orientation queries: campus first-time pass rates with confidence intervals computed inline in SQL, program-level breakdowns by pathway, cohort-level trends across the two-year window, and the time-from-graduation-to-test distribution that surfaces the multimodal pattern the source phase flagged.
+[Phase 03 (Exploration)](/archivo/penobscot-nclex/03-exploration/) covers the orientation queries: campus first-time pass rates with confidence intervals computed inline in SQL, program-level breakdowns by pathway, cohort-level trends across the two-year window, and the time-from-graduation-to-test distribution that surfaces the concentrated pattern the source phase flagged.
 
-[Phase 04 (Findings)](/archivo/penobscot-nclex/04-findings/) develops the three threads worth following: the campus spread and what it implies for intervention targeting; the post-NGN cohort decline running roughly twice the national rate; and the retake conversion rate that runs about nine percentage points above the [NCSBN](https://www.ncsbn.org/) national benchmark, reframing the retake problem as one of engagement rather than conversion. The predictive-modeling discussion at the end of phase 04 names the data gaps that would lift any model's discriminative power and switches briefly to R for the logistic regression and AUC discussion where SQL hits its analytical ceiling.
+[Phase 04 (Findings)](/archivo/penobscot-nclex/04-findings/) develops the three threads worth following: the 21-point campus spread and what it implies for intervention targeting; the post-NGN cohort decline that tracks the national rate at a similar pace while sitting two to three points below national throughout; and the retake conversion rate that runs more than twenty percentage points above the [NCSBN](https://www.ncsbn.org/) national benchmark for repeat NCLEX-RN takers, reframing the retake problem as one of engagement rather than conversion. The predictive-modeling discussion at the end of phase 04 names the data gaps that would lift any model's discriminative power and switches briefly to R for the logistic regression and AUC discussion where SQL hits its analytical ceiling.
 
 The case study philosophy lives at the [biblioteca](/biblioteca/). The reproducibility-is-the-floor commitment holds: anyone can re-run any query in this case study, change the parameters, and ask their own questions against the same database the prose cites.
