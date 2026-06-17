@@ -3463,11 +3463,26 @@ where \(\mathbb{1}(\cdot)\) is the indicator function and \(r_{\text{TX}}\) is T
 
 This is the result the framing has to respect. On the question of whether an effect exists, there is no asymmetry: both the Black-male and the white-male effects are at the extreme of their placebo distributions, both as unlikely to be chance as the test can register. The asymmetry is entirely in magnitude, where the Black-male effect runs about a fifth larger proportionally and about half again larger in people. The data supports "both effects are real, and the Black-male effect is larger," and it does not support "the effect is real for Black men and absent for white men."
 
+## How Much the Specification Matters
+
+A fair objection to the specification ladder is that choosing "the richest spec that solves" could, in principle, be a way to land on a preferred answer. The defense is to show the answer barely moves as the specification changes. Refitting the post-1993 proportional gap on every rung of the ladder, from the full seven-covariate fit down to a bare specification matching only on outcome lags, gives this:
+
+| Rung | Specification | Black Gap | White Gap |
+|------|---------------|-----------|-----------|
+| 1 | 7 Covariates, 3 Lags (Chosen) | 66% | 55% |
+| 2 | 7 Covariates, 1 Lag | 67% | 56% |
+| 3 | 4 Covariates, 2 Lags | 66% | 55% |
+| 4 | 3 Covariates, 1 Lag | 67% | 55% |
+| 5 | Lags Only, 3 Lags | 66% | 59% |
+| 6 | Lags Only, 2 Lags | 65% | 51% |
+
+The Black-male gap holds between 65 and 67 percent across every rung. The white-male gap is slightly more sensitive, ranging from 51 to 59 percent, but it never collapses toward zero and never approaches the Black-male figure. The chosen specification is not a lucky draw; it sits in the middle of a tight band. The unequal-burden finding survives the choice of predictors.
+
 ## What This Design Can and Cannot Establish
 
 Every analytical claim has limits worth naming, and synthetic control has specific ones.
 
-**The pre-period is short, and the fit is good but not razor-tight.** The weights are fit on eight years, 1986 to 1993. Both fits track their targets closely across that window, but the pre-period gaps wobble within a few percent of zero rather than sitting exactly on it, and the absolute pre-treatment fit error is not negligible. A longer or cleaner pre-period would make the counterfactual more precise. Eight years is enough to support the result; it is not enough to make the result tight.
+**The pre-period is short, but the pre-fit is tight.** The weights are fit on eight years, 1986 to 1993. A skeptic might worry that Texas ranks first only because its post-period error is large, not because its pre-fit is good, since a unit that was always a poor match would post a high ratio for the wrong reason. The pre-period MSPE rules that out. Texas's pre-treatment fit error sits at the 4th percentile of the donor pool for Black men and the 19th for white men, meaning the synthetic tracks Texas more tightly before 1993 than almost every placebo does for its own state. The rank-1 result is driven by a genuinely close pre-fit followed by a real post-1993 departure, not by a loose match inflating the ratio. Eight years is still a short pre-period, and a longer one would sharpen the counterfactual further, but the fit it produces is among the tightest in the pool.
 
 **This is an association with a credible counterfactual, not a randomized experiment.** Synthetic control constructs the most defensible available comparison and tests it against placebos, which is far stronger than a raw before-and-after. It is not assignment by lottery. The honest verb throughout is that the expansion is "associated with" the estimated increase, and the placebo ranking is the evidence that the association is unlikely to be noise, not proof of the mechanism that produced it.
 
