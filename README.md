@@ -246,7 +246,7 @@ NOT this order:
 ...
 {{< /lead >}}
 
-{{< katex >}}        # ❌ WRONG — breaks lead rendering
+{{< katex >}}        # ❌ WRONG: breaks lead rendering
 
 ## At a Glance
 ```
@@ -942,7 +942,7 @@ Applied to all 8 small multiples on `/taller/`. The annual time series (360px ta
 The audit script for `/taller/` lives at [`tools/audit_contrast.py`](tools/audit_contrast.py). It produces output like:
 
 ```
-LIGHT MODE — chart series colors against #FFFFFF
+LIGHT MODE: chart series colors against #FFFFFF
   COLOR      RATIO      GRADE                        USAGE
   #0969DA    5.19:1     AA-text                      borderColor on Annual funding
   #56B4E9    2.31:1     FAIL                         borderColor on Centre for Addiction...
